@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gestión de Tareas — Soi Sani Lopez</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --bg: #f0f2f5;
+      --white: #ffffff;
+      --primary: #6c47ff;
+      --primary-light: #ede9ff;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #1a1a2e;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 4px 24px rgba(108,71,255,0.10);
+    }
+    body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:2rem 1rem; }
+
+    .header { width:100%; max-width:600px; margin-bottom:2rem; }
+    .header h1 { font-size:2rem; font-weight:700; }
+    .header h1 span { color:var(--primary); }
+    .header p { color:var(--muted); font-size:0.95rem; margin-top:0.3rem; }
+
+    .card { background:var(--white); border-radius:20px; padding:1.5rem; width:100%; max-width:600px; box-shadow:var(--shadow); margin-bottom:1.5rem; }
+
+    /* FORM */
+    .add-form { display:flex; gap:0.75rem; }
+    .add-form input {
+      flex:1; padding:0.85rem 1.2rem; border-radius:12px; border:2px solid var(--border);
+      font-family:'DM Sans',sans-serif; font-size:1rem; outline:none; transition:border-color 0.2s;
+    }
+    .add-form input:focus { border-color:var(--primary); }
+    .add-form button {
+      padding:0.85rem 1.5rem; background:var(--primary); color:#fff; border:none; border-radius:12px;
+      font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:600; cursor:pointer; transition:opacity 0.2s;
+    }
+    .add-form button:hover { opacity:0.85; }
+
+    /* FILTERS */
+    .filters { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.2rem; }
+    .filter-btn {
+      padding:0.4rem 1rem; border-radius:8px; border:2px solid var(--border);
+      background:transparent; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif;
+      font-size:0.85rem; font-weight:600; transition:all 0.2s;
+    }
+    .filter-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+    /* TASK LIST */
+    .task-list { display:flex; flex-direction:column; gap:0.75rem; }
+    .task-item {
+      display:flex; align-items:center; gap:1rem; padding:1rem 1.2rem;
+      background:var(--white); border:2px solid var(--border); border-radius:14px;
+      transition:all 0.25s; animation:slideIn 0.3s ease;
+    }
+    .task-item:hover { border-color:var(--primary); box-shadow:0 2px 12px rgba(108,71,255,0.1); }
+    .task-item.done { opacity:0.6; background:#fafafa; }
+    .task-item.done .task-text { text-decoration:line-through; color:var(--muted); }
+
+    .task-check {
+      width:22px; height:22px; border-radius:50%; border:2px solid var(--border);
+      cursor:pointer; display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; transition:all 0.2s;
+    }
+    .task-check:hover { border-color:var(--primary); }
+    .task-check.checked { background:var(--success); border-color:var(--success); }
+    .task-check.checked::after { content:'✓'; font-size:0.75rem; color:#fff; font-weight:700; }
+
+    .task-text { flex:1; font-size:0.97rem; }
+    .task-date { font-size:0.78rem; color:var(--muted); font-family:'DM Mono',monospace; flex-shrink:0; }
+    .task-delete {
+      width:30px; height:30px; border-radius:8px; border:none; cursor:pointer;
+      background:transparent; color:var(--muted); font-size:1rem; transition:all 0.2s;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .task-delete:hover { background:#fee2e2; color:var(--danger); }
+
+    /* STATS */
+    .stats { display:flex; gap:1rem; margin-top:1.2rem; flex-wrap:wrap; }
+    .stat { flex:1; min-width:100px; text-align:center; padding:1rem; background:var(--bg); border-radius:12px; }
+    .stat-n { font-size:1.8rem; font-weight:700; color:var(--primary); }
+    .stat-l { font-size:0.8rem; color:var(--muted); margin-top:0.2rem; }
+
+    .empty { text-align:center; padding:3rem 1rem; color:var(--muted); }
+    .empty-icon { font-size:3rem; margin-bottom:0.5rem; }
+
+    @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+
+    @media(max-width:500px) { .add-form { flex-direction:column; } }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Mis <span>Tareas</span> 📋</h1>
+    <p>Organiza y gestiona tus actividades del día</p>
+  </div>
+
+  <div class="card">
+    <div class="add-form">
+      <input type="text" id="taskInput" placeholder="Escribe una nueva tarea..." maxlength="120"/>
+      <button onclick="addTask()">Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all', this)">Todas</button>
+      <button class="filter-btn" onclick="setFilter('pending', this)">Pendientes</button>
+      <button class="filter-btn" onclick="setFilter('done', this)">Completadas</button>
+    </div>
+    <div class="task-list" id="taskList"></div>
+    <div id="emptyState" class="empty" style="display:none;">
+      <div class="empty-icon">🎉</div>
+      <p>¡No hay tareas aquí!</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    let filter = 'all';
+
+    function save() { localStorage.setItem('tasks', JSON.stringify(tasks)); }
+
+    function getDate() {
+      return new Date().toLocaleDateString('es-PE', { day:'2-digit', month:'short' });
+    }
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      tasks.unshift({ id: Date.now(), text, done: false, date: getDate() });
+      save();
+      render();
+      input.value = '';
+      input.focus();
+    }
+
+    function toggleTask(id) {
+      const t = tasks.find(t => t.id === id);
+      if (t) { t.done = !t.done; save(); render(); }
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      save();
+      render();
+    }
+
+    function setFilter(f, btn) {
+      filter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('taskList');
+      const empty = document.getElementById('emptyState');
+      const statsEl = document.getElementById('stats');
+
+      const filtered = tasks.filter(t => {
+        if (filter === 'pending') return !t.done;
+        if (filter === 'done') return t.done;
+        return true;
+      });
+
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+        filtered.forEach(t => {
+          const div = document.createElement('div');
+          div.className = 'task-item' + (t.done ? ' done' : '');
+          div.innerHTML = `
+            <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})"></div>
+            <span class="task-text">${escapeHtml(t.text)}</span>
+            <span class="task-date">${t.date}</span>
+            <button class="task-delete" onclick="deleteTask(${t.id})" title="Eliminar">🗑</button>
+          `;
+          list.appendChild(div);
+        });
+      }
+
+      const total = tasks.length;
+      const done = tasks.filter(t => t.done).length;
+      const pending = total - done;
+      statsEl.innerHTML = `
+        <div class="stat"><div class="stat-n">${total}</div><div class="stat-l">Total</div></div>
+        <div class="stat"><div class="stat-n" style="color:#f59e0b">${pending}</div><div class="stat-l">Pendientes</div></div>
+        <div class="stat"><div class="stat-n" style="color:#22c55e">${done}</div><div class="stat-l">Completadas</div></div>
+      `;
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    document.getElementById('taskInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // Tareas de ejemplo si está vacío
+    if (tasks.length === 0) {
+      tasks = [
+        { id: 1, text: 'Terminar el portafolio web personal', done: false, date: getDate() },
+        { id: 2, text: 'Subir proyectos a GitHub', done: false, date: getDate() },
+        { id: 3, text: 'Estudiar Node.js y Express', done: true, date: getDate() },
+      ];
+      save();
+    }
+
+    render();
+  </script>
+</body>
+</html>
